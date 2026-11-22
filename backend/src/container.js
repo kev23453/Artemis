@@ -29,6 +29,8 @@
     const CreateSavingAccountUseCase = require("./Application/Savings_account/Use-cases/CreateSavingsAccountUseCase");
     const CreateCardUseCase = require("./Application/Cards/Use-cases/CreateCardUseCase")
     const CreateLoanUseCase = require("./Application/Loan/Use-cases/CreateLoanUseCase")
+    const SearchLoansUseCase = require("./Application/Loan/Use-cases/SearchLoansUseCase")
+    const FindLoanUseCase = require("./Application/Loan/Use-cases/FindLoanUseCase")
 
     // servicios
     const AccessTokenService = require("./Infrastructure/Security/AccessTokenService");
@@ -76,7 +78,7 @@ const credentialsEmail = {
     const beneficiaryRepository = new BeneficiaryRepository(configDB, modelsConfig.BeneficiariesModel);
     const savingAccountRepository = new SavingAccountRepository(configDB, modelsConfig.SavingsAccount);
     const cardRepository = new CardRepository(configDB, modelsConfig.CardModel);
-    const loanRepository = new LoanRepository(configDB, modelsConfig.LoanModel);
+    const loanRepository = new LoanRepository(configDB, modelsConfig.LoanModel, modelsConfig.userModel);
 
 
     // servicios
@@ -115,6 +117,8 @@ const credentialsEmail = {
     const createCardUseCase = new CreateCardUseCase(cardRepository);
 
     const createLoanUseCase = new CreateLoanUseCase(loanRepository);
+    const searchLoansUseCase = new SearchLoansUseCase(loanRepository);
+    const findLoanUseCase = new FindLoanUseCase(loanRepository);
 
 
     // controladores
@@ -133,7 +137,7 @@ const credentialsEmail = {
     );
 
     const cardController = new CardController(createCardUseCase);
-    const loanController = new LoanController(createLoanUseCase);
+    const loanController = new LoanController(createLoanUseCase, searchLoansUseCase, findLoanUseCase);
 
 
 //4. exportaciones

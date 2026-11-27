@@ -109,6 +109,8 @@ class Loan {
         this.#updatedAt = Loan.#toDate(updatedAt, "UpdatedAt");
     }
 
+    
+
     static calculateMonthlyPayment({ loanAmount, termMonths, interestRate }) {
         if (!(loanAmount instanceof Money)) {
             throw new Error("Loan amount must be a Money instance");

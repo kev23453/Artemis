@@ -1,8 +1,16 @@
 const path = require("path");
 require("dotenv").config({path: path.resolve(__dirname, "../../../.env")});
 
+const required = (name) => {
+    if(!process.env[name]) {
+        throw new Error(`Enviromment variable ${name} is missing`);
+    }
+    return process.env[name];
+}
+
 const config = {
-    environment: process.env.ENVIRONMENT,
+    api_version: process.env.API_VERSION,
+    environment: process.env.ENVIRONMENT || "development",
     server: { port: Number(process.env.PORT) || 7500 },
     persistence: { type: process.env.PERSISTENCE || "in-memory" },
     database: {
@@ -25,9 +33,20 @@ const config = {
     },
     auth: {
         jwt: {
-            secret: "",
-            expiresIn: process.env.JWT_EXPIRES
-        }
+            secret: required('JWT_SECRET'),
+            expiresIn: process.env.ACCESS_TOKEN_EXPIRES
+        },
+        refreshToken: {
+            ttlMs: Number(process.env.REFRESH_TOKEN_TTL_DAYS || 7) * 24 * 60 * 60 * 1000,
+        },
+    },
+    adminDefault: {
+        username: "admin",
+        email: process.env.DEFAULT_ADMIN_EMIAL,
+        password: process.env.DEFAULT_ADMIN_PASSWORD
+    },
+    frontend: {
+        url: process.env.FRONTEND_URL
     }
 }
 

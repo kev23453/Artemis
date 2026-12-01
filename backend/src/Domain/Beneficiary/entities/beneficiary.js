@@ -1,4 +1,4 @@
-const AccountNumber = require("../value-objects/AccountNumber");
+const AccountNumber = require("../../Shared/AccountNumber");
 const BeneficiaryFullName = require("../value-objects/BeneficiaryFullName");
 
 class Beneficiary {
@@ -40,4 +40,6 @@ class Beneficiary {
     get updatedAt() {return this.#updatedAt}
     get accountNumber() {return this.#accountNumber}
 }
+
+module.exports = Beneficiary;
 

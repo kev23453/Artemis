@@ -1,14 +1,15 @@
-const UserRepository = require("../../../../Domain/Users/Repositories/UserRepository")
+﻿const UserRepository = require("../../../../Domain/Users/Repositories/UserRepository")
 
 class MysqlUserRepository extends UserRepository {
-    constructor(MysqlClient, UserModel) {
+    constructor(MysqlClient, UserModel, RoleModel) {
         super();
         this.MysqlClient = MysqlClient;
+        this.RoleModel = RoleModel;
         this.UserModel = UserModel;
     }
 
     async save(user, hashedPassword) {
-        
+
         const userData = {
             id: user.id,
             firstName: user.firstName,
@@ -36,11 +37,27 @@ class MysqlUserRepository extends UserRepository {
     }
 
     async findByEmail(email) {
-        throw new Error("Method not implemented");
+        return await this.UserModel.findOne({where: { email }});
     }
 
-    async findById(id) {
-        throw new Error("Method not implemented");
+    async findByUsername(username) {
+        return await this.UserModel.findOne({where: { username } });
+    }
+
+    async findById(id, options = {}) {
+        const { sequelizeTransaction, lock } = options;
+        const include = this.RoleModel
+            ? [ { model: this.RoleModel, as: "role" } ]
+            : [];
+        return await this.UserModel.findByPk(id, {
+            include,
+            ...(sequelizeTransaction ? { transaction: sequelizeTransaction } : {}),
+            ...(lock ? { lock } : {}),
+        } );
+    }
+
+    async findByIdForUpdate(id, options = {}) {
+        return this.findById(id, options);
     }
 }
 

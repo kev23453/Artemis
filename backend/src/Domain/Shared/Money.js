@@ -13,10 +13,6 @@ class Money {
         Object.freeze(this);
     }
 
-    get value() {
-        return this.value;
-    }
-
     static zero() {
         return new Money(0);
     }

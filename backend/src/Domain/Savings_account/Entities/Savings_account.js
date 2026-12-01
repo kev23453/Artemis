@@ -1,4 +1,5 @@
-const AccountNumber_valueObject = require("../../Shared/AccountNumber")
+﻿const AccountNumber_valueObject = require("../../Shared/AccountNumber")
+const Money = require("../../Shared/Money");
 
 class SavingsAccount {
     #id;
@@ -29,9 +30,7 @@ class SavingsAccount {
             throw new Error("account number must be an accountNumber_VO");
         }
 
-        if(typeof balance !== "number") {
-            throw new Error("Balance must be an number");
-        }
+        const normalizedBalance = this.#normalizeBalance(balance);
 
         if(typeof userId !== "string") {
             throw new Error("Id must be an string");
@@ -55,7 +54,7 @@ class SavingsAccount {
 
         this.#id = id;
         this.#accountNumber = accountNumber;
-        this.#balance = balance;
+        this.#balance = normalizedBalance;
         this.#userId = userId;
         this.#isPrincipal = isPrincipal;
         this.#isActive = isActive;
@@ -75,22 +74,25 @@ class SavingsAccount {
 
 
     deposit(amount) {
-        if(amount <= 0) {
+        const money = amount instanceof Money ? amount : new Money(amount);
+        if(!money.isGreaterThan(Money.zero())) {
             throw new Error("Amount must be greater than 0 to deposit in your account");
         }
-        this.#balance += amount;
+        this.#balance = Money.fromCents(Money.fromCents(Math.round(this.#balance * 100)).plus(money).toCents()).toNumber();
     }
 
     withdraw(amount) {
-        if(amount <= 0) {
+        const money = amount instanceof Money ? amount : new Money(amount);
+        if(!money.isGreaterThan(Money.zero())) {
             throw new Error("Withdraw amount must be greater than 0")
         }
 
-        if(amount > this.#balance) {
+        const current = Money.fromCents(Math.round(this.#balance * 100));
+        if(money.isGreaterThan(current)) {
             throw new Error("Insuficient funds for this withdraw");
         }
 
-        this.#balance -= amount;
+        this.#balance = current.minus(money).toNumber();
     }
 
     activate() {
@@ -103,6 +105,12 @@ class SavingsAccount {
         }
         this.#isActive = false;
     }
+
+    #normalizeBalance(balance) {
+        if (balance instanceof Money) return balance.toNumber();
+        if (typeof balance === "number" && Number.isFinite(balance) && balance >= 0) return balance;
+        throw new Error("Balance must be an number");
+    }
 }
 
-module.exports = SavingsAccount; 
+module.exports = SavingsAccount;

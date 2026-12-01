@@ -1,6 +1,4 @@
-//1. importaciones
-
-    // credenciales de configuracion
+﻿    // credenciales de configuracion
     const config = require("./Infrastructure/Config/config");
 
     // configuraciones y modelos
@@ -12,13 +10,16 @@
 
     // repositorios
     const InMemoryUserRepository = require("./Infrastructure/Persistence/In-Memory/inMemoryUserRepository");
-    
+
     const MysqlUserRepository = require("./Infrastructure/Persistence/MySQL/Repositories/MysqlUserRepository");
     const RefreshTokenRepository = require("./Infrastructure/Persistence/MySQL/Repositories/RefreshTokenRepository");
     const BeneficiaryRepository = require("./Infrastructure/Persistence/MySQL/Repositories/BeneficiaryRepository");
     const SavingAccountRepository = require("./Infrastructure/Persistence/MySQL/Repositories/SavingAccountRepository");
     const CardRepository = require("./Infrastructure/Persistence/MySQL/Repositories/CardRepository");
     const LoanRepository = require("./Infrastructure/Persistence/MySQL/Repositories/LoanRepository");
+    const InstallmentRepository = require("./Infrastructure/Persistence/MySQL/Repositories/installmentRepository");
+    const TransactionLedgerRepository = require("./Infrastructure/Persistence/MySQL/Repositories/TransactionLedgerRepository");
+    const EmailOutboxRepository = require("./Infrastructure/Persistence/MySQL/Repositories/EmailOutboxRepository");
 
     // casos de uso
     const CreateUserUseCase = require("./Application/Users/Use-cases/CreateUserUseCase");
@@ -35,6 +36,9 @@
     // servicios
     const AccessTokenService = require("./Infrastructure/Security/AccessTokenService");
     const RefreshTokenService = require("./Infrastructure/Security/RefreshTokenService");
+    const SequelizeTransactionManager = require("./Infrastructure/Persistence/MySQL/Transactions/SequelizeTransactionManager");
+    const AmortizationService = require("./Domain/Loan/Services/amortizationService");
+    const RiskEvaluationService = require("./Domain/Loan/Services/RiskEvaluationService");
 
     // controladores
     const UserController = require("./Presentatiton/http/Controllers/User.controller");
@@ -47,39 +51,42 @@
     // agregados de infraestructura
     const PasswordHasher = require("./Infrastructure/Security/BcryptPasswordHasher");
     const EmailService = require("./Infrastructure/Email/EmailService");
+    const EmailOutboxWorker = require("./Infrastructure/Email/EmailOutboxWorker");
+    const logger = require("./Infrastructure/Logger/logger");
 
 
-//2. construccion de objetos para servicios
-
-const credentialsEmail = {
-    host: config.email.host,
-    port: config.email.port,
-    user: config.email.user,
-    password: config.email.password,
-    from: config.email.from
-}
-
-
-
-
-//3. instancias e inyecciones
+    const credentialsEmail = {
+        host: config.email.host,
+        port: config.email.port,
+        user: config.email.user,
+        password: config.email.password,
+        from: config.email.from
+    }
 
     // agregados de infraestructura
     const passwordHasher = new PasswordHasher();
     const emailService = new EmailService(credentialsEmail);
+    const transactionManager = new SequelizeTransactionManager(configDB);
 
     // repositorios
-    
-    /* const inMemoryUserRepository = new InMemoryUserRepository(); */
     const mysqlUserRepository = new MysqlUserRepository(configDB, modelsConfig.userModel);
     const refreshTokenRepository = new RefreshTokenRepository({
-        RefreshTokenModel: modelsConfig.refreshTokenModel,   // <- CAMBIO: objeto con el modelo ya creado
+        RefreshTokenModel: modelsConfig.refreshTokenModel,
     });
     const beneficiaryRepository = new BeneficiaryRepository(configDB, modelsConfig.BeneficiariesModel);
     const savingAccountRepository = new SavingAccountRepository(configDB, modelsConfig.SavingsAccount);
     const cardRepository = new CardRepository(configDB, modelsConfig.CardModel);
-    const loanRepository = new LoanRepository(configDB, modelsConfig.LoanModel, modelsConfig.userModel);
+    const loanRepository = new LoanRepository(configDB, modelsConfig.LoanModel, modelsConfig.userModel, modelsConfig.roleModel);
+    const installmentRepository = new InstallmentRepository(configDB, modelsConfig.installMentsModel);
+    const transactionLedgerRepository = new TransactionLedgerRepository(configDB, modelsConfig.TransactionLedgerModel);
+    const emailOutboxRepository = new EmailOutboxRepository(configDB, modelsConfig.EmailOutboxModel);
 
+    const emailOutboxWorker = new EmailOutboxWorker({
+        emailOutboxRepository,
+        emailService,
+        transactionManager,
+        logger,
+    });
 
     // servicios
     const accessTokenService = new AccessTokenService({
@@ -116,7 +123,17 @@ const credentialsEmail = {
 
     const createCardUseCase = new CreateCardUseCase(cardRepository);
 
-    const createLoanUseCase = new CreateLoanUseCase(loanRepository);
+    const createLoanUseCase = new CreateLoanUseCase({
+        loanRepository,
+        installmentRepository,
+        savingAccountRepository,
+        transactionRepository: transactionLedgerRepository,
+        emailOutboxRepository,
+        userRepository: mysqlUserRepository,
+        transactionManager,
+        amortizationService: new AmortizationService(),
+        riskEvaluationService: new RiskEvaluationService(),
+    });
     const searchLoansUseCase = new SearchLoansUseCase(loanRepository);
     const findLoanUseCase = new FindLoanUseCase(loanRepository);
 
@@ -131,7 +148,7 @@ const credentialsEmail = {
     });
 
     const beneficiaryController = new BeneficiaryController(createBeneficiaryUseCase);
-    
+
     const savingAccountController = new SavingAccountController(
         createSavingAccountUseCase
     );
@@ -139,8 +156,6 @@ const credentialsEmail = {
     const cardController = new CardController(createCardUseCase);
     const loanController = new LoanController(createLoanUseCase, searchLoansUseCase, findLoanUseCase);
 
-
-//4. exportaciones
 
 module.exports = {
     userController,
@@ -152,7 +167,6 @@ module.exports = {
     beneficiaryController,
     savingAccountController,
     cardController,
-    loanController
-    /* refreshTokenService,
-    refreshTokenRepository, */
+    loanController,
+    emailOutboxWorker
 }

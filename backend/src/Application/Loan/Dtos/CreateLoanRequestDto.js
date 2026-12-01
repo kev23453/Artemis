@@ -4,17 +4,18 @@ const ValidationError = require("../../../Shared/Errors/ValidationError");
 class CreateLoanRequestDto {
     constructor(data) {
         const result = createLoanSchema.safeParse(data);
-        if(!result.success) {
+        if(!result.data) {
             throw new ValidationError("Invalid CreateLoan data", result.error.issues);
         }
-        this.identifierNumber = data.identifierNumber
-        this.loanAmount = data.loanAmount
-        this.termMonths = data.termMonths
-        this.interestRate = data.interestRate
-        this.isActive = data.isActive
-        this.paymentStatus = data.paymentStatus
-        this.userId = data.userId
-        this.adminId = data.adminId
+        this.identifierNumber = result.data.identifierNumber
+        this.loanAmount = result.data.loanAmount
+        this.termMonths = result.data.termMonths
+        this.interestRate = result.data.interestRate
+        this.isActive = result.data.isActive
+        this.paymentStatus = result.data.paymentStatus
+        this.userId = result.data.userId
+        this.adminId = result.data.adminId
+        this.confirmHighRisk = result.data.confirmHighRisk
 
         Object.freeze(this);
     }

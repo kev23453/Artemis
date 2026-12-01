@@ -7,7 +7,7 @@ const createLoanSchema = z.object({
       invalid_type_error: "Invalid identifier number format",
     })
     .trim()
-    .min(1, "Identifier number is required!"),
+    .regex(/^\d{9}$/, "Identifier number must be exactly 9 digits"),
 
   loanAmount: z
     .number({
@@ -15,7 +15,7 @@ const createLoanSchema = z.object({
       invalid_type_error: "Loan amount must be a number",
     })
     .finite("Loan amount must be a finite number")
-    .positive("Loan amount must be greater than 0"),
+    .positive("Loan amount must be greater than 0"),    
 
   termMonths: z
     .number({
@@ -23,7 +23,10 @@ const createLoanSchema = z.object({
       invalid_type_error: "Term months must be a number",
     })
     .int("Term months must be a whole number")
-    .positive("Term months must be positive"),
+    .positive("Term months must be positive")
+    .min(6, "Loan Term months must be between 6 and 60")
+    .max(60, "Loan Term months must be between 6 and 60")
+    .multipleOf(6, "Loan Term months must be multiple of 6"),
 
   interestRate: z
     .number({
@@ -31,7 +34,8 @@ const createLoanSchema = z.object({
       invalid_type_error: "Interest rate must be a number",
     })
     .finite("Interest rate must be a finite number")
-    .min(0, "Interest rate cannot be negative"),
+    .gt(0, "interest rate must be greater than 0"),
+
 
   isActive: z
     .boolean({
@@ -60,6 +64,13 @@ const createLoanSchema = z.object({
     })
     .trim()
     .min(1, "Admin id is required"),
+
+  confirmHighRisk: z
+    .boolean({
+      invalid_type_error: "confirmHighRisk must be a boolean",
+    })
+    .optional()
+    .default(false),
 });
 
 module.exports = createLoanSchema;

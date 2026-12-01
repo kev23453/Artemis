@@ -1,4 +1,4 @@
-const UserRepository = require("../../../../Domain/Users/Repositories/UserRepository")
+﻿const UserRepository = require("../../../../Domain/Users/Repositories/UserRepository")
 
 class MysqlUserRepository extends UserRepository {
     constructor(MysqlClient, UserModel, RoleModel) {
@@ -9,7 +9,7 @@ class MysqlUserRepository extends UserRepository {
     }
 
     async save(user, hashedPassword) {
-        
+
         const userData = {
             id: user.id,
             firstName: user.firstName,
@@ -44,8 +44,20 @@ class MysqlUserRepository extends UserRepository {
         return await this.UserModel.findOne({where: { username } });
     }
 
-    async findById(id) {
-        return await this.UserModel.findByPk(id, { include: [ { model: this.RoleModel, as: "role" } ] } );
+    async findById(id, options = {}) {
+        const { sequelizeTransaction, lock } = options;
+        const include = this.RoleModel
+            ? [ { model: this.RoleModel, as: "role" } ]
+            : [];
+        return await this.UserModel.findByPk(id, {
+            include,
+            ...(sequelizeTransaction ? { transaction: sequelizeTransaction } : {}),
+            ...(lock ? { lock } : {}),
+        } );
+    }
+
+    async findByIdForUpdate(id, options = {}) {
+        return this.findById(id, options);
     }
 }
 

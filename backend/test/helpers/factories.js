@@ -1,8 +1,11 @@
-const AccountNumber = require("../../src/Domain/Shared/AccountNumber");
+﻿const AccountNumber = require("../../src/Domain/Shared/AccountNumber");
 const BeneficiaryFullName = require("../../src/Domain/Beneficiary/value-objects/BeneficiaryFullName");
 const Beneficiary = require("../../src/Domain/Beneficiary/entities/beneficiary");
 const SavingsAccount = require("../../src/Domain/Savings_account/Entities/Savings_account");
 const Card = require("../../src/Domain/Cards/Entities/Card");
+const CardNumber = require("../../src/Domain/Cards/Value-objects/CardNumber");
+const ExpirationDate = require("../../src/Domain/Cards/Value-objects/ExpirationDate");
+const Cvc = require("../../src/Domain/Cards/Value-objects/Cvc");
 
 const BuildBeneficiaryData = (overrides = {}) => ({
     id: "3233-1118-1111-0005",
@@ -53,10 +56,11 @@ const buildCreateSavingsAccountData = (overrides = {}) => ({
 
 const buildCardData = (overrides = {}) => ({
     id: "5555-1111-2222-0001",
-    identifierNumber: 4111111111111111,
+    identifierNumber: new CardNumber("4111111111111111"),
     creditLimit: 50000,
-    expireDate: "2028-03-31T23:59:59.000Z",
-    cvcCode: "123",
+    expireDate: new Date("2028-03-31T23:59:59.000Z"),
+    cvcCode: new Cvc("123"),
+    amountDebt: 0,
     isActive: true,
     userId: "8888-1111-0000-8889",
     adminId: "8898-5555-1118-5555",

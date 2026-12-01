@@ -11,7 +11,13 @@ module.exports = {
       isDelayed: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
       expireDate: { type: Sequelize.DATE, allowNull: false },
       loanId: { type: Sequelize.STRING, allowNull: false, references: { model: "loan", key: "id" } }
-    })
+    });
+
+    await queryInterface.addConstraint("installment", {
+      fields: ["loanId", "quotaNumber"],
+      type: "unique",
+      name: "uniq_installment_loan_quota"
+    });
   },
 
   async down (queryInterface, Sequelize) {

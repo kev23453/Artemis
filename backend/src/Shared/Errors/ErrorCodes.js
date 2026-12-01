@@ -6,7 +6,9 @@ const errorCodes = Object.freeze({
 
     UNAUTHORIZED_ERORR: "UNAUTHORIZED_ERROR",
 
-    CONFLICT_ERROR: "CONFLICT_ERROR"
+    CONFLICT_ERROR: "CONFLICT_ERROR",
+
+    HIGH_RISK: "HIGH_RISK"
 
 })
 

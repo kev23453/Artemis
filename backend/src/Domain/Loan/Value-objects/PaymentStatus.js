@@ -6,7 +6,7 @@ class PaymentStatus {
 
     constructor(value = AL_DIA) {
         if (value !== AL_DIA && value !== RETRASADO) {
-            throw new Error("Payment status must be al Dia or Retrasado");
+            throw new Error("Payment status must be al dia or retrasado");
         }
 
         

@@ -9,6 +9,9 @@ const Installment = sequelize.define("installment", {
     isDelayed: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     expireDate: { type: DataTypes.DATE, allowNull: false },
     loanId: { type: DataTypes.STRING, allowNull: false }
+}, {
+    timestamps: false,
+    tableName: "installment"
 })
 
 module.exports = Installment;

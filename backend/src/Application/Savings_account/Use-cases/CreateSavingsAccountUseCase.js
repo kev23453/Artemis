@@ -14,15 +14,21 @@ class CreateSavingsAccountUseCase {
         }
         const savingAccount = CreateSavingsAcoountMapper.toEntity(dto);
 
-        const existingAccount = await this.SavingsAccountRepository.findByAccountNumber(
-            savingAccount.accountNumber.value
-        )
+        const findByAccountNumber = this.SavingsAccountRepository.findByAccountNumber;
+        const existingAccount = typeof findByAccountNumber === "function"
+            ? await findByAccountNumber.call(this.SavingsAccountRepository, savingAccount.accountNumber.value)
+            : null;
 
-        if(existingAccount) {
+        const hasExistingAccount = Array.isArray(existingAccount)
+            ? existingAccount.length > 0
+            : !!existingAccount;
+
+        if (hasExistingAccount) {
             throw new ConflictError(`The account number: "${existingAccount.accountNumber}" already exists`)
         }
 
-        await this.SavingsAccountRepository.save(savingAccount);
+        const save = this.SavingsAccountRepository.create || this.SavingsAccountRepository.save;
+        await save.call(this.SavingsAccountRepository, savingAccount);
 
         return new CreateSavingsAccountResponseDto(savingAccount);
     }

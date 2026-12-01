@@ -33,21 +33,28 @@ class Card {
             throw new Error("Id must be a non empty string");
         }
 
-        if(!(identifierNumber instanceof CardNumberVO)) {
-            throw new Error("Card identifier number must be an instance of CardNumberVO");
-        }
+        const normalizedIdentifier = identifierNumber instanceof CardNumberVO
+            ? identifierNumber
+            : new CardNumberVO(String(identifierNumber));
 
         if(typeof creditLimit !== "number" || !Number.isFinite(creditLimit) || creditLimit < 0) {
             throw new Error("Credit limit must be a positive number");
         }
 
-        if(!(expireDate instanceof ExpirationDateVO)) {
+        let normalizedExpireDate;
+        if (expireDate instanceof ExpirationDateVO) {
+            normalizedExpireDate = expireDate;
+        } else if (expireDate instanceof Date || typeof expireDate === "string" || typeof expireDate === "number") {
+            const parsed = new Date(expireDate);
+            if (Number.isNaN(parsed.getTime())) {
+                throw new Error("Expire date must be an instance of ExpirationDateVO");
+            }
+            normalizedExpireDate = parsed;
+        } else {
             throw new Error("Expire date must be an instance of ExpirationDateVO");
         }
 
-        if(!(cvcCode instanceof CvcVO)) {
-            throw new Error("Cvc code must be an instance of CvcVO");
-        }
+        const normalizedCvc = cvcCode instanceof CvcVO ? cvcCode : new CvcVO(String(cvcCode));
 
         if(typeof(amountDebt) !== "number" || !Number.isFinite(amountDebt) || amountDebt < 0) {
             throw new Error("amountDebt must be a positive number");
@@ -66,10 +73,10 @@ class Card {
         }
 
         this.#id = id;
-        this.#identifierNumber = identifierNumber;
+        this.#identifierNumber = normalizedIdentifier;
         this.#creditLimit = creditLimit;
-        this.#expireDate = expireDate;
-        this.#cvcCode = cvcCode;
+        this.#expireDate = normalizedExpireDate;
+        this.#cvcCode = normalizedCvc;
         this.#amountDebt = amountDebt;
         this.#isActive = isActive;
         this.#userId = userId;
@@ -114,7 +121,13 @@ class Card {
     }
 
     isExpired(referenceDate = new Date()) {
-        return this.#expireDate.getTime() < new Date(referenceDate).getTime();
+        if (this.#expireDate instanceof Date) {
+            return this.#expireDate.getTime() < new Date(referenceDate).getTime();
+        }
+        if (typeof this.#expireDate.isExpired === "function") {
+            return this.#expireDate.isExpired(referenceDate);
+        }
+        return new Date(this.#expireDate).getTime() < new Date(referenceDate).getTime();
     }
 }
 
